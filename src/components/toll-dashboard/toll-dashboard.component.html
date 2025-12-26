@@ -1,0 +1,130 @@
+<div class="container mx-auto p-4 md:p-8">
+  <header class="mb-8 flex flex-col sm:flex-row justify-between sm:items-start gap-4">
+    <div>
+      <h1 class="text-4xl font-bold text-cyan-400">Toll Plaza Operations</h1>
+      <p class="text-gray-400 mt-2">Monitor and manage vehicle entries in real-time.</p>
+    </div>
+    <div class="bg-gray-800/50 border border-gray-700 rounded-lg p-4 text-right min-w-[200px] shadow-lg">
+        <p class="text-sm text-gray-400 uppercase tracking-wider">Total Revenue</p>
+        <p class="text-3xl font-bold text-green-400 mt-1">{{ totalRevenue() | currency:'USD':'symbol':'1.2-2' }}</p>
+    </div>
+  </header>
+
+  <!-- Controls: Form and Filters -->
+  <div class="bg-gray-800/50 backdrop-blur-sm border border-gray-700 rounded-lg p-6 mb-8">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-end">
+      
+      <!-- New Entry Form -->
+      <form [formGroup]="newEntryForm" (ngSubmit)="onSubmit()" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div>
+          <label for="licensePlate" class="block text-sm font-medium text-gray-300 mb-1">License Plate</label>
+          <input id="licensePlate" formControlName="licensePlate" type="text" placeholder="e.g., ABC-123"
+                 class="w-full bg-gray-900 border border-gray-600 rounded-md shadow-sm py-2 px-3 text-white focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500">
+          @if (newEntryForm.get('licensePlate')?.invalid && (newEntryForm.get('licensePlate')?.dirty || newEntryForm.get('licensePlate')?.touched)) {
+            <p class="text-red-500 text-xs mt-1">Required (e.g., ABC-123).</p>
+          }
+        </div>
+
+        <div>
+          <label for="vehicleType" class="block text-sm font-medium text-gray-300 mb-1">Vehicle Type</label>
+          <select id="vehicleType" formControlName="vehicleType"
+                  class="w-full bg-gray-900 border border-gray-600 rounded-md shadow-sm py-2 px-3 text-white focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500">
+            @for(type of vehicleTypes; track type) {
+              <option [value]="type">{{ type }}</option>
+            }
+          </select>
+        </div>
+
+        <button type="submit" [disabled]="newEntryForm.invalid"
+                class="w-full sm:mt-[21px] flex items-center justify-center bg-cyan-600 text-white font-semibold py-2 px-4 rounded-md shadow-md hover:bg-cyan-700 disabled:bg-gray-600 disabled:cursor-not-allowed transition-colors duration-200">
+          <svg class="w-5 h-5 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+          Add Entry
+        </button>
+      </form>
+
+      <!-- Filters -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div>
+          <label for="search" class="block text-sm font-medium text-gray-300 mb-1">Filter by Plate</label>
+          <div class="relative">
+             <input id="search" type="text" placeholder="Search..." [value]="searchTerm()" (input)="onSearch($event)"
+                   class="w-full bg-gray-900 border border-gray-600 rounded-md shadow-sm py-2 px-3 pl-10 text-white focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500">
+             <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <svg class="w-5 h-5 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
+             </div>
+          </div>
+        </div>
+        <div>
+           <label for="filterType" class="block text-sm font-medium text-gray-300 mb-1">Filter by Type</label>
+           <select id="filterType" [value]="selectedVehicleType()" (change)="onSelectType($event)"
+                  class="w-full bg-gray-900 border border-gray-600 rounded-md shadow-sm py-2 px-3 text-white focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500">
+              <option value="All">All Vehicle Types</option>
+              @for(type of vehicleTypes; track type) {
+                <option [value]="type">{{ type }}</option>
+              }
+           </select>
+        </div>
+        <div>
+           <label for="filterStatus" class="block text-sm font-medium text-gray-300 mb-1">Filter by Status</label>
+           <select id="filterStatus" [value]="selectedStatus()" (change)="onSelectStatus($event)"
+                  class="w-full bg-gray-900 border border-gray-600 rounded-md shadow-sm py-2 px-3 text-white focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500">
+              <option value="All">All Statuses</option>
+              @for(status of filterStatuses; track status) {
+                <option [value]="status">{{ status }}</option>
+              }
+           </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Data Table -->
+  <div class="bg-gray-800 rounded-lg shadow-lg overflow-hidden border border-gray-700">
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm text-left text-gray-300">
+        <thead class="text-xs text-gray-400 uppercase bg-gray-700/50">
+          <tr>
+            <th scope="col" class="px-6 py-3">License Plate</th>
+            <th scope="col" class="px-6 py-3">Vehicle Type</th>
+            <th scope="col" class="px-6 py-3">Timestamp</th>
+            <th scope="col" class="px-6 py-3">Toll Fee</th>
+            <th scope="col" class="px-6 py-3 text-center">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (log of filteredLogs(); track log.id) {
+            <tr class="bg-gray-800 border-b border-gray-700 hover:bg-gray-700/50 transition-colors duration-200">
+              <td class="px-6 py-4 font-mono text-cyan-400">{{ log.licensePlate }}</td>
+              <td class="px-6 py-4">{{ log.vehicleType }}</td>
+              <td class="px-6 py-4">{{ log.timestamp | date:'MMM d, y, h:mm a' }}</td>
+              <td class="px-6 py-4 font-semibold">{{ log.tollFee | currency:'USD' }}</td>
+              <td class="px-6 py-4 text-center">
+                @if (log.vehicleType === 'Official/Government') {
+                  <span class="w-24 inline-block text-center text-xs font-medium px-2.5 py-1 rounded-full bg-gray-200 text-gray-800 dark:bg-gray-700 dark:text-gray-300">
+                    Exempt
+                  </span>
+                } @else {
+                  <button (click)="cycleStatus(log.id)" class="w-24 text-center text-xs font-medium px-2.5 py-1 rounded-full transition-transform duration-200 hover:scale-105"
+                          [class]="statusColorMap[log.status]">
+                    {{ log.status }}
+                  </button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="text-center py-12 px-6 text-gray-500">
+                <div class="flex flex-col items-center">
+                  <svg class="w-12 h-12 mb-2 text-gray-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m5.231 13.5h-8.01a1.5 1.5 0 0 1-1.5-1.5V5.25a1.5 1.5 0 0 1 1.5-1.5h8.01a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5Z" /></svg>
+                  <p class="font-semibold">No entries found.</p>
+                  <p class="text-xs">Try adjusting your filters or adding a new entry.</p>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

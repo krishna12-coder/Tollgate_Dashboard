@@ -1,0 +1,5 @@
+{
+  "name": "Toll Plaza Dashboard",
+  "description": "A dashboard for Toll Plaza operators to view recent vehicle entries, calculate toll fees, and manage records.",
+  "requestFramePermissions": []
+}
